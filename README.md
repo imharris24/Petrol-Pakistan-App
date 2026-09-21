@@ -1,127 +1,56 @@
-# FuelTrack Pakistan - Project Overview
+# Welcome to your Expo app 👋
 
-## What This App Is
+This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
-A production-quality **React Native Expo** mobile application for tracking Pakistan fuel prices. It displays current OGRA-notified fuel prices, price changes, historical data, and statistics.
+## Get started
 
-**App Name:** FuelTrack Pakistan  
-**Tagline:** Pakistan's Fuel Prices, Updated Daily.
+1. Install dependencies
 
-## Core Purpose
+   ```bash
+   npm install
+   ```
 
-Answer three questions immediately:
-1. What is petrol today?
-2. Did it go up or down?
-3. What has happened to the price recently?
+2. Start the app
 
-Everything else is secondary.
+   ```bash
+   npx expo start
+   ```
 
-## Key Features (v1)
+In the output, you'll find options to open the app in a
 
-- Today's fuel prices (Petrol, Diesel, Kerosene, LPG)
-- Price changes vs. previous notification
-- Historical price charts with date filtering
-- Price statistics (current, average, highest, lowest)
-- Market summary / movement overview
-- Banner advertising (AdMob)
-- Offline caching with AsyncStorage
-- Pull-to-refresh
-- Responsive design for all phone sizes
+- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
+- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
+- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
+- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
 
-## Explicitly NOT Building (v1)
+You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
-No calculators, forecasts, fuel alerts, user accounts, authentication, maps, city comparison, social features, or other advanced features. Architecture should make them easy to add later.
+## Get a fresh project
 
-## Tech Stack
+When you're ready, run:
 
-- React Native + Expo
-- TypeScript
-- Expo Router (file-based navigation)
-- Functional components + React hooks
-- AsyncStorage (local caching)
-- Modern chart library (compatible with Expo)
-- @expo/vector-icons
-- Google Mobile Ads / AdMob (banner ads)
+```bash
+npm run reset-project
+```
 
-## Data Source
+This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
 
-**OilPrices.pk Pakistan Fuel Price API**
+### Other setup steps
 
-- Latest: `https://oilprices.pk/api/latest`
-- History: `https://oilprices.pk/api/price-history?product=Petrol&year=2026&limit=100`
-- No API key required
-- CC BY 4.0 license (attribution required)
-- Provides: Petrol, Diesel, Kerosene, LPG
-- LPG priced per kg; others per litre
+- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
+- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
+- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
 
-## Brand / Visual Direction
+## Learn more
 
-- Premium, modern, trustworthy
-- Financial/utility oriented
-- Clean, fast, information-first
-- Pakistani without looking cliché
+To learn more about developing your project with Expo, look at the following resources:
 
-**Avoid:** excessive gradients, glassmorphism, cartoon illustrations, neon colors, excessive animations, fake 3D objects, giant hero images, visual clutter.
+- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
+- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
 
-## Color Palette
+## Join the community
 
-| Role | Color | Hex |
-|------|-------|-----|
-| Primary | Deep Green | `#0B5D3B` |
-| Secondary | Dark Green | `#083F2A` |
-| Accent | Fuel Orange | `#F59E0B` |
-| Background | Light Gray | `#F6F8F7` |
-| Card | White | `#FFFFFF` |
-| Primary Text | Near Black | `#111827` |
-| Secondary Text | Gray | `#667085` |
-| Positive/Decrease | Green | `#087F5B` |
-| Negative/Increase | Red | `#D92D20` |
-| Border | Light Gray | `#E5E7EB` |
+Join our community of developers creating universal apps.
 
-## Typography
-
-- Font: Inter or SF Pro style system font
-- App title: 18-20px / semibold
-- Section headings: 20-24px / bold
-- Fuel name: 16-18px / semibold
-- Main price: 32-40px / bold (should visually dominate each card)
-- Currency: 14-16px
-- Secondary info: 12-14px
-- Stats: 22-28px / bold
-
-## Project Structure
-
-See [ARCHITECTURE.md](./ARCHITECTURE.md) for detailed folder structure and code organization.
-
-## Screens
-
-1. **Home** - Today's prices, market summary, ad banner
-2. **History** - Price chart, date filters, history list
-3. **Stats** - Calculated statistics for selected fuel
-4. **More** - About, data source, attribution, version
-
-Navigation: Bottom tabs (Home, History, Stats, More)
-
-## Acceptance Criteria
-
-- `npx expo start` works
-- TypeScript has no errors
-- Home screen loads real API data
-- Prices dynamically populated
-- Previous-price changes calculated correctly
-- Percentages calculated correctly
-- History loads from API
-- Charts use real history
-- Stats use real history
-- Cached data works offline
-- Pull-to-refresh works
-- API failures handled gracefully
-- Banner ads have reusable component
-- Development uses test ads
-- Production IDs configurable
-- UI works across screen sizes
-- No hard-coded prices
-- No fake data
-- No unnecessary features
-- No UI overflow
-- No content hidden under safe areas
+- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
+- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
