@@ -10,6 +10,7 @@ import { PriceChart } from '@/components/PriceChart';
 import { BorderRadius, Colors, MaxContentWidth, Spacing } from '@/constants/theme';
 import { APP_STRINGS } from '@/constants/strings';
 import { useFuelHistory } from '@/hooks/useFuelHistory';
+import { getRevisionDates } from '@/services/fuelApi';
 import { formatDate } from '@/utils/dateUtils';
 import { formatPrice } from '@/utils/formatters';
 
@@ -28,25 +29,33 @@ export default function StatsScreen() {
   const stats = useMemo(() => {
     if (history.length === 0) return null;
 
-    const prices = history.map((r) => r.price);
+    // Get actual revision dates (skip duplicate-price days)
+    const revisions = getRevisionDates(history);
+    if (revisions.length === 0) return null;
+
+    const prices = revisions.map((r) => r.price);
     const current = prices[0];
     const average = prices.reduce((a, b) => a + b, 0) / prices.length;
     const highest = Math.max(...prices);
     const lowest = Math.min(...prices);
-    const firstRecorded = history[history.length - 1];
-    const latestRecorded = history[0];
+    const firstRecorded = revisions[revisions.length - 1];
+    const latestRecorded = revisions[0];
     const totalChange = latestRecorded.price - firstRecorded.price;
     const totalChangePercent = (totalChange / firstRecorded.price) * 100;
 
     const variance = prices.reduce((sum, p) => sum + Math.pow(p - average, 2), 0) / prices.length;
     const stdDev = Math.sqrt(variance);
 
-    const dailyChanges: number[] = [];
+    // Calculate revision-to-revision changes (skip zero-change days)
+    const revisionChanges: number[] = [];
     for (let i = 0; i < prices.length - 1; i++) {
-      dailyChanges.push(Math.abs(prices[i] - prices[i + 1]));
+      const diff = Math.abs(prices[i] - prices[i + 1]);
+      if (diff > 0) {
+        revisionChanges.push(diff);
+      }
     }
-    const avgDailyChange = dailyChanges.length > 0
-      ? dailyChanges.reduce((a, b) => a + b, 0) / dailyChanges.length
+    const avgDailyChange = revisionChanges.length > 0
+      ? revisionChanges.reduce((a, b) => a + b, 0) / revisionChanges.length
       : 0;
 
     const firstDate = new Date(firstRecorded.date);
@@ -62,7 +71,7 @@ export default function StatsScreen() {
       average,
       highest,
       lowest,
-      revisionCount: history.length,
+      revisionCount: revisions.length,
       periodStart: firstRecorded.date,
       periodEnd: latestRecorded.date,
       firstPrice: firstRecorded.price,

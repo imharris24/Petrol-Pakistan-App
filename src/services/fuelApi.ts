@@ -12,6 +12,27 @@ function fetchWithTimeout(url: string, timeoutMs: number): Promise<Response> {
   ]);
 }
 
+/**
+ * Get the most recent revision dates (skipping duplicate-price days).
+ * OGRA prices are step-functions: price stays flat for days/weeks, then jumps.
+ * We only want the dates where the price actually changed.
+ */
+export function getRevisionDates(history: FuelHistoryRecord[]): FuelHistoryRecord[] {
+  if (history.length === 0) return [];
+
+  const revisions: FuelHistoryRecord[] = [history[0]];
+  let lastPrice = history[0].price;
+
+  for (let i = 1; i < history.length; i++) {
+    if (history[i].price !== lastPrice) {
+      revisions.push(history[i]);
+      lastPrice = history[i].price;
+    }
+  }
+
+  return revisions;
+}
+
 function normalizeLatestResponse(data: AutoOnesResponse): FuelProduct[] {
   if (!data.prices || !Array.isArray(data.prices)) {
     throw new Error('Invalid API response: missing prices array');
@@ -31,11 +52,6 @@ function normalizeLatestResponse(data: AutoOnesResponse): FuelProduct[] {
       name: meta.name,
       shortName: meta.shortName,
       price,
-      change: item.change_pkr != null ? Number(item.change_pkr) : undefined,
-      changePercent:
-        item.change_pkr != null && price > 0
-          ? (Number(item.change_pkr) / (price - Number(item.change_pkr))) * 100
-          : undefined,
       effectiveDate: item.effective_date,
       unit: meta.unit,
     });
@@ -58,16 +74,29 @@ export async function fetchLatestPrices(): Promise<FuelProduct[]> {
   const data: AutoOnesResponse = await response.json();
   const products = normalizeLatestResponse(data);
 
-  // Fetch previous prices from history for each fuel
+  // Fetch history for each fuel and enrich with revision-based change
   const enriched = await Promise.all(
     products.map(async (product) => {
       try {
-        const history = await fetchHistory(product.id, 2);
-        if (history.length >= 2) {
-          product.previousPrice = history[1].price;
+        const history = await fetchHistory(product.id, 30);
+        const revisions = getRevisionDates(history);
+
+        if (revisions.length >= 1) {
+          // Use history[0] price as source of truth (APIs can be out of sync)
+          product.price = revisions[0].price;
+          product.effectiveDate = revisions[0].date;
+        }
+
+        if (revisions.length >= 2) {
+          product.previousPrice = revisions[1].price;
+          product.change = product.price - revisions[1].price;
+          product.changePercent =
+            revisions[1].price > 0
+              ? ((product.price - revisions[1].price) / revisions[1].price) * 100
+              : undefined;
         }
       } catch {
-        // History fetch failed, keep product without previousPrice
+        // History fetch failed, keep product without change data
       }
       return product;
     })

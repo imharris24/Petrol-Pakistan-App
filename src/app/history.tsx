@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { BorderRadius, Colors, MaxContentWidth, Spacing } from '@/constants/theme';
 import { APP_STRINGS } from '@/constants/strings';
 import { useFuelHistory } from '@/hooks/useFuelHistory';
+import { getRevisionDates } from '@/services/fuelApi';
 import type { FuelHistoryRecord } from '@/types/fuel';
 import { formatDate } from '@/utils/dateUtils';
 import { formatPrice } from '@/utils/formatters';
@@ -31,7 +32,10 @@ export default function HistoryScreen() {
   const [selectedFuel, setSelectedFuel] = useState<string>('petrol');
   const [selectedRange, setSelectedRange] = useState(30);
 
-  const { history, isLoading, error, refresh } = useFuelHistory(selectedFuel, selectedRange);
+  const { history: rawHistory, isLoading, error, refresh } = useFuelHistory(selectedFuel, selectedRange);
+
+  // Filter to only revision dates (skip duplicate-price days)
+  const history = useMemo(() => getRevisionDates(rawHistory), [rawHistory]);
 
   const renderHistoryItem = useCallback(({ item, index }: { item: FuelHistoryRecord; index: number }) => {
     const prev = index < history.length - 1 ? history[index + 1] : null;

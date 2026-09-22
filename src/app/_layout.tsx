@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,6 +16,7 @@ export default function TabLayout() {
 
   return (
     <ErrorBoundary>
+      <StatusBar style="dark" backgroundColor={Colors.light.backgroundElement} />
       <Tabs
         screenOptions={{
           headerShown: false,

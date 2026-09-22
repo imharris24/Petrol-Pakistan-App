@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchLatestPrices, getCachedPrices, getLastSyncTime } from '@/services/fuelApi';
 import type { FuelProduct } from '@/types/fuel';
 
+const STALENESS_THRESHOLD_MS = 6 * 60 * 60 * 1000; // 6 hours
+
 type UseFuelPricesResult = {
   products: FuelProduct[];
   lastSynced: string | null;
@@ -11,6 +13,12 @@ type UseFuelPricesResult = {
   error: string | null;
   refresh: () => Promise<void>;
 };
+
+function isStale(lastSync: string | null): boolean {
+  if (!lastSync) return true;
+  const elapsed = Date.now() - new Date(lastSync).getTime();
+  return elapsed > STALENESS_THRESHOLD_MS;
+}
 
 export function useFuelPrices(): UseFuelPricesResult {
   const [products, setProducts] = useState<FuelProduct[]>([]);
@@ -28,25 +36,37 @@ export function useFuelPrices(): UseFuelPricesResult {
     setError(null);
 
     try {
+      // Step 1: Read cache immediately for instant UI
       const cached = await getCachedPrices();
+      const cachedSync = await getLastSyncTime();
+
       if (cached && mountedRef.current) {
         setProducts(cached);
         productsCountRef.current = cached.length;
-        setLastSynced(await getLastSyncTime());
+        setLastSynced(cachedSync);
+
+        // If cache is fresh enough, show it and skip network
+        if (!isStale(cachedSync)) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+          return;
+        }
       }
 
+      // Step 2: Cache is stale or empty — fetch from network
       const fresh = await fetchLatestPrices();
       if (mountedRef.current) {
         setProducts(fresh);
         productsCountRef.current = fresh.length;
         setLastSynced(new Date().toISOString());
+        setError(null);
       }
     } catch {
       if (mountedRef.current) {
         if (productsCountRef.current === 0) {
           setError('Unable to update prices. Please try again.');
         } else {
-          setError('Showing last available data');
+          setError('Showing cached data. Pull to refresh.');
         }
       }
     } finally {

@@ -43,8 +43,10 @@ export function FuelSection({ product, history }: Props) {
 
   const meta = ICON_MAP[product.id] || { bg: '#F5F5F5', icon: '#757575', name: 'ellipse' };
 
-  const isDown = (product.change ?? 0) < 0;
-  const isUp = (product.change ?? 0) > 0;
+  const change = product.change ?? 0;
+  const isDown = change < 0;
+  const isUp = change > 0;
+  const isZero = change === 0 && product.previousPrice != null;
   const changeColor = isDown
     ? Colors.light.positive
     : isUp
@@ -56,7 +58,7 @@ export function FuelSection({ product, history }: Props) {
     ? history.slice(0, 7).reverse()
     : [];
 
-  const accessibilityLabel = `${product.shortName}: ${formatPrice(product.price)} ${formatUnit(product.unit)}${product.change != null ? `, change: ${product.change > 0 ? '+' : ''}${product.change.toFixed(2)} Rs` : ''}`;
+  const accessibilityLabel = `${product.shortName}: ${formatPrice(product.price)} ${formatUnit(product.unit)}${product.previousPrice != null ? `, change: ${change > 0 ? '+' : ''}${change.toFixed(2)} Rs from previous revision` : ''}`;
 
   return (
     <Animated.View
@@ -74,16 +76,22 @@ export function FuelSection({ product, history }: Props) {
         <Text style={styles.price}>{formatPrice(product.price)}</Text>
         <Text style={styles.unit}>{formatUnit(product.unit)}</Text>
 
-        {product.change != null && product.changePercent != null && (
+        {product.previousPrice != null && (
           <View style={styles.changeRow}>
             <Ionicons name={arrowName} size={12} color={changeColor} />
-            <Text style={[styles.changeText, { color: changeColor }]}>
-              Rs. {Math.abs(product.change).toFixed(2)}
-            </Text>
-            <View style={[styles.dot, { backgroundColor: changeColor }]} />
-            <Text style={[styles.changeText, { color: changeColor }]}>
-              {isDown ? '-' : '+'}{Math.abs(product.changePercent).toFixed(2)}%
-            </Text>
+            {isZero ? (
+              <Text style={[styles.changeText, { color: changeColor }]}>No change</Text>
+            ) : (
+              <>
+                <Text style={[styles.changeText, { color: changeColor }]}>
+                  Rs. {Math.abs(change).toFixed(2)}
+                </Text>
+                <View style={[styles.dot, { backgroundColor: changeColor }]} />
+                <Text style={[styles.changeText, { color: changeColor }]}>
+                  {isDown ? '-' : '+'}{Math.abs(product.changePercent ?? 0).toFixed(2)}%
+                </Text>
+              </>
+            )}
           </View>
         )}
       </View>
