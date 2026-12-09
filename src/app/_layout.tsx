@@ -16,7 +16,7 @@ export default function TabLayout() {
 
   return (
     <ErrorBoundary>
-      <StatusBar style="dark" backgroundColor={Colors.light.backgroundElement} />
+      <StatusBar style="dark" />
       <Tabs
         screenOptions={{
           headerShown: false,

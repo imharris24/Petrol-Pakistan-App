@@ -163,7 +163,7 @@ export default function HistoryScreen() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <Text style={styles.listHeader}>
-              {APP_STRINGS.history.priceHistory} · {history.length} {APP_STRINGS.history.records}
+              {APP_STRINGS.history.priceHistory} · {history.length} {APP_STRINGS.history.revisions}
             </Text>
           }
           ListEmptyComponent={

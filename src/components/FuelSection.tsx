@@ -14,6 +14,7 @@ import { APP_STRINGS } from '@/constants/strings';
 import type { FuelHistoryRecord, FuelProduct } from '@/types/fuel';
 import { formatPrice, formatUnit } from '@/utils/formatters';
 
+import { ChangeIndicator } from './ChangeIndicator';
 import { MiniChart } from './MiniChart';
 
 type Props = {
@@ -44,21 +45,12 @@ export function FuelSection({ product, history }: Props) {
   const meta = ICON_MAP[product.id] || { bg: '#F5F5F5', icon: '#757575', name: 'ellipse' };
 
   const change = product.change ?? 0;
-  const isDown = change < 0;
-  const isUp = change > 0;
-  const isZero = change === 0 && product.previousPrice != null;
-  const changeColor = isDown
-    ? Colors.light.positive
-    : isUp
-      ? Colors.light.destructive
-      : Colors.light.textTertiary;
-  const arrowName = isDown ? 'arrow-down' : isUp ? 'arrow-up' : 'remove';
 
   const chartData = history.length > 0
     ? history.slice(0, 7).reverse()
     : [];
 
-  const accessibilityLabel = `${product.shortName}: ${formatPrice(product.price)} ${formatUnit(product.unit)}${product.previousPrice != null ? `, change: ${change > 0 ? '+' : ''}${change.toFixed(2)} Rs from previous revision` : ''}`;
+  const accessibilityLabel = `${product.shortName}: ${formatPrice(product.price)} ${formatUnit(product.unit)}${product.change != null ? `, change: ${change > 0 ? '+' : ''}${change.toFixed(2)} Rs since last revision` : ''}`;
 
   return (
     <Animated.View
@@ -76,22 +68,10 @@ export function FuelSection({ product, history }: Props) {
         <Text style={styles.price}>{formatPrice(product.price)}</Text>
         <Text style={styles.unit}>{formatUnit(product.unit)}</Text>
 
-        {product.previousPrice != null && (
-          <View style={styles.changeRow}>
-            <Ionicons name={arrowName} size={12} color={changeColor} />
-            {isZero ? (
-              <Text style={[styles.changeText, { color: changeColor }]}>No change</Text>
-            ) : (
-              <>
-                <Text style={[styles.changeText, { color: changeColor }]}>
-                  Rs. {Math.abs(change).toFixed(2)}
-                </Text>
-                <View style={[styles.dot, { backgroundColor: changeColor }]} />
-                <Text style={[styles.changeText, { color: changeColor }]}>
-                  {isDown ? '-' : '+'}{Math.abs(product.changePercent ?? 0).toFixed(2)}%
-                </Text>
-              </>
-            )}
+        {product.change != null && (
+          <View style={styles.changeWrap}>
+            <ChangeIndicator product={product} variant="inline" size={12} />
+            <Text style={styles.changeNote}>since last revision</Text>
           </View>
         )}
       </View>
@@ -159,21 +139,14 @@ const styles = StyleSheet.create({
     color: Colors.light.textTertiary,
     marginTop: 1,
   },
-  changeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
+  changeWrap: {
     marginTop: Spacing.one,
+    gap: 1,
   },
-  changeText: {
-    fontSize: 12,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
-  dot: {
-    width: 3,
-    height: 3,
-    borderRadius: 1.5,
+  changeNote: {
+    fontSize: 9,
+    color: Colors.light.textTertiary,
+    letterSpacing: 0.2,
   },
   right: {
     width: 150,

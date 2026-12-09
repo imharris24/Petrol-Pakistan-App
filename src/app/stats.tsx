@@ -41,12 +41,14 @@ export default function StatsScreen() {
     const firstRecorded = revisions[revisions.length - 1];
     const latestRecorded = revisions[0];
     const totalChange = latestRecorded.price - firstRecorded.price;
-    const totalChangePercent = (totalChange / firstRecorded.price) * 100;
+    const totalChangePercent =
+      firstRecorded.price > 0 ? (totalChange / firstRecorded.price) * 100 : 0;
 
     const variance = prices.reduce((sum, p) => sum + Math.pow(p - average, 2), 0) / prices.length;
     const stdDev = Math.sqrt(variance);
 
-    // Calculate revision-to-revision changes (skip zero-change days)
+    // Revision-to-revision absolute movements (revisions only contain actual
+    // price changes, so there are no zero-change entries here).
     const revisionChanges: number[] = [];
     for (let i = 0; i < prices.length - 1; i++) {
       const diff = Math.abs(prices[i] - prices[i + 1]);
@@ -54,13 +56,19 @@ export default function StatsScreen() {
         revisionChanges.push(diff);
       }
     }
-    const avgDailyChange = revisionChanges.length > 0
-      ? revisionChanges.reduce((a, b) => a + b, 0) / revisionChanges.length
-      : 0;
 
-    const firstDate = new Date(firstRecorded.date);
-    const lastDate = new Date(latestRecorded.date);
-    const daysDiff = Math.ceil((lastDate.getTime() - firstDate.getTime()) / (1000 * 60 * 60 * 24));
+    const firstDate = new Date(`${firstRecorded.date}T00:00:00Z`);
+    const lastDate = new Date(`${latestRecorded.date}T00:00:00Z`);
+    const daysDiff = Math.max(
+      1,
+      Math.ceil(
+        (lastDate.getTime() - firstDate.getTime()) / (1000 * 60 * 60 * 24)
+      )
+    );
+
+    // True average movement per calendar day over the covered period.
+    const totalAbsoluteMovement = revisionChanges.reduce((a, b) => a + b, 0);
+    const avgDailyChange = totalAbsoluteMovement / daysDiff;
 
     const rangePosition = highest !== lowest
       ? ((current - lowest) / (highest - lowest)) * 100
@@ -84,6 +92,21 @@ export default function StatsScreen() {
       rangePosition,
     };
   }, [history]);
+
+  const totalChange = stats?.totalChange ?? 0;
+  const totalChangePercent = stats?.totalChangePercent ?? 0;
+  const isDown = totalChange < 0;
+  const isUp = totalChange > 0;
+  const changeColor = isDown
+    ? Colors.light.positive
+    : isUp
+      ? Colors.light.destructive
+      : Colors.light.textTertiary;
+  const changeIcon: keyof typeof Ionicons.glyphMap = isDown
+    ? 'arrow-down'
+    : isUp
+      ? 'arrow-up'
+      : 'remove';
 
   if (isLoading && history.length === 0) {
     return (
@@ -161,16 +184,9 @@ export default function StatsScreen() {
                   {formatPrice(stats.current)}
                 </Text>
                 <View style={styles.bigStatChange}>
-                  <Ionicons
-                    name={stats.totalChange < 0 ? 'arrow-down' : 'arrow-up'}
-                    size={14}
-                    color={stats.totalChange < 0 ? Colors.light.positive : Colors.light.destructive}
-                  />
-                  <Text style={[
-                    styles.bigStatChangeText,
-                    { color: stats.totalChange < 0 ? Colors.light.positive : Colors.light.destructive }
-                  ]}>
-                    {formatPrice(Math.abs(stats.totalChange))} ({stats.totalChangePercent > 0 ? '+' : ''}{stats.totalChangePercent.toFixed(2)}%) overall
+                  <Ionicons name={changeIcon} size={14} color={changeColor} />
+                  <Text style={[styles.bigStatChangeText, { color: changeColor }]}>
+                    {formatPrice(Math.abs(totalChange))} ({totalChangePercent > 0 ? '+' : ''}{totalChangePercent.toFixed(2)}%) overall
                   </Text>
                 </View>
               </Animated.View>

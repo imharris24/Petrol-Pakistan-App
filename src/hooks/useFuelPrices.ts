@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { fetchLatestPrices, getCachedPrices, getLastSyncTime } from '@/services/fuelApi';
-import type { FuelProduct } from '@/types/fuel';
+import { REVISION_LOOKBACK_LIMIT } from '@/constants/config';
+import {
+  fetchLatestPrices,
+  getCachedHistory,
+  getCachedPrices,
+  getLastSyncTime,
+} from '@/services/fuelApi';
+import type { FuelHistoryRecord, FuelProduct } from '@/types/fuel';
 
-const STALENESS_THRESHOLD_MS = 6 * 60 * 60 * 1000; // 6 hours
+const STALENESS_THRESHOLD_MS = 60 * 60 * 1000; // 1 hour
 
 type UseFuelPricesResult = {
   products: FuelProduct[];
+  histories: Record<string, FuelHistoryRecord[]>;
   lastSynced: string | null;
   isLoading: boolean;
   isRefreshing: boolean;
@@ -16,12 +23,31 @@ type UseFuelPricesResult = {
 
 function isStale(lastSync: string | null): boolean {
   if (!lastSync) return true;
-  const elapsed = Date.now() - new Date(lastSync).getTime();
-  return elapsed > STALENESS_THRESHOLD_MS;
+  const timestamp = new Date(lastSync).getTime();
+  if (!Number.isFinite(timestamp)) return true;
+  return Date.now() - timestamp > STALENESS_THRESHOLD_MS;
+}
+
+async function loadCachedHistories(
+  products: FuelProduct[]
+): Promise<Record<string, FuelHistoryRecord[]>> {
+  const entries = await Promise.all(
+    products.map(async (product) => {
+      const history = await getCachedHistory(product.id, REVISION_LOOKBACK_LIMIT);
+      return [product.id, history] as const;
+    })
+  );
+
+  const result: Record<string, FuelHistoryRecord[]> = {};
+  for (const [id, history] of entries) {
+    result[id] = history;
+  }
+  return result;
 }
 
 export function useFuelPrices(): UseFuelPricesResult {
   const [products, setProducts] = useState<FuelProduct[]>([]);
+  const [histories, setHistories] = useState<Record<string, FuelHistoryRecord[]>>({});
   const [lastSynced, setLastSynced] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -35,37 +61,47 @@ export function useFuelPrices(): UseFuelPricesResult {
 
     setError(null);
 
+    let hasCached = false;
+    let cacheIsFresh = false;
+
     try {
-      // Step 1: Read cache immediately for instant UI
+      // Step 1: read the cache immediately so the UI can render instantly.
       const cached = await getCachedPrices();
       const cachedSync = await getLastSyncTime();
 
-      if (cached && mountedRef.current) {
-        setProducts(cached);
-        productsCountRef.current = cached.length;
-        setLastSynced(cachedSync);
+      if (cached && cached.length > 0) {
+        hasCached = true;
+        cacheIsFresh = !isStale(cachedSync);
 
-        // If cache is fresh enough, show it and skip network
-        if (!isStale(cachedSync)) {
+        if (mountedRef.current) {
+          setProducts(cached);
+          productsCountRef.current = cached.length;
+          setLastSynced(cachedSync);
           setIsLoading(false);
-          setIsRefreshing(false);
-          return;
+        }
+
+        const cachedHistories = await loadCachedHistories(cached);
+        if (mountedRef.current) {
+          setHistories(cachedHistories);
         }
       }
 
-      // Step 2: Cache is stale or empty — fetch from network
+      // Step 2: always revalidate in the background. Even a "fresh" cache can
+      // be out of date (prices can change within the hour), so we never skip
+      // the network entirely. If the cache is fresh a failure is silent.
       const fresh = await fetchLatestPrices();
       if (mountedRef.current) {
-        setProducts(fresh);
-        productsCountRef.current = fresh.length;
+        setProducts(fresh.products);
+        setHistories(fresh.histories);
+        productsCountRef.current = fresh.products.length;
         setLastSynced(new Date().toISOString());
         setError(null);
       }
     } catch {
       if (mountedRef.current) {
-        if (productsCountRef.current === 0) {
+        if (!hasCached) {
           setError('Unable to update prices. Please try again.');
-        } else {
+        } else if (!cacheIsFresh) {
           setError('Showing cached data. Pull to refresh.');
         }
       }
@@ -88,6 +124,7 @@ export function useFuelPrices(): UseFuelPricesResult {
 
   return {
     products,
+    histories,
     lastSynced,
     isLoading,
     isRefreshing,

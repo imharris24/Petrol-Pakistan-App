@@ -2,27 +2,46 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { BorderRadius, Colors, Spacing } from '@/constants/theme';
-import { getRelativeTime } from '@/utils/dateUtils';
+import { formatDateShort, getRelativeTime, isValidDateString } from '@/utils/dateUtils';
 
 type Props = {
   lastSynced: string | null;
+  effectiveDate?: string | null;
 };
 
-export function UpdateBadge({ lastSynced }: Props) {
-  if (!lastSynced) return null;
+export function UpdateBadge({ lastSynced, effectiveDate }: Props) {
+  const hasEffectiveDate =
+    effectiveDate != null && isValidDateString(effectiveDate);
+  const hasLastSynced =
+    lastSynced != null && Number.isFinite(new Date(lastSynced).getTime());
 
-  const text = getRelativeTime(lastSynced);
-  if (text === 'Just now') return null;
+  if (!hasEffectiveDate && !hasLastSynced) return null;
+
+  // Surface the price's effective date, not just when the app last fetched it.
+  // Fetch time can be "Just now" even when the underlying data is days old.
+  const text = hasEffectiveDate
+    ? `Effective ${formatDateShort(effectiveDate)}`
+    : `Updated ${getRelativeTime(lastSynced!)}`;
+
+  const accessibilityLabel = hasEffectiveDate
+    ? `Prices effective ${formatDateShort(effectiveDate)}${
+        hasLastSynced ? `, last updated ${getRelativeTime(lastSynced!)}` : ''
+      }`
+    : `Last updated ${getRelativeTime(lastSynced!)}`;
 
   return (
     <View
       style={styles.badge}
-      accessibilityLabel={`Last updated ${text}`}
+      accessibilityLabel={accessibilityLabel}
       accessibilityRole="text"
     >
       <View style={styles.dot} />
-      <Ionicons name="time-outline" size={12} color={Colors.light.textTertiary} />
-      <Text style={styles.text}>Updated {text}</Text>
+      <Ionicons
+        name={hasEffectiveDate ? 'calendar-outline' : 'time-outline'}
+        size={12}
+        color={Colors.light.textTertiary}
+      />
+      <Text style={styles.text}>{text}</Text>
     </View>
   );
 }

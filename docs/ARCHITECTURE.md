@@ -8,35 +8,39 @@ app/
   index.tsx            # Home screen
   history.tsx          # Price history screen
   stats.tsx            # Statistics screen
-  settings.tsx         # More/Settings screen
+  more.tsx             # More/About screen
+  privacy.tsx          # Privacy policy screen
 
 components/
-  FuelCard.tsx         # Hero card for Petrol (large)
-  MiniPriceCard.tsx    # Smaller cards for Diesel/Kerosene/LPG
+  FuelSection.tsx      # Fuel price card + mini trend chart
+  ChangeIndicator.tsx  # Shared price-change badge (sign, colour, neutral case)
+  MarketSummary.tsx    # Per-fuel change summary
+  MiniChart.tsx        # Small SVG sparkline
   PriceChart.tsx       # Line chart for historical data
-  StatCard.tsx         # Single statistic display card
-  SectionHeader.tsx    # Reusable section title component
-  UpdateBadge.tsx      # Shows last updated time
+  UpdateBadge.tsx      # Shows effective date / last updated time
+  OfflineBanner.tsx    # Offline status banner
   AdBanner.tsx         # AdMob banner wrapper
   LoadingSkeleton.tsx  # Skeleton placeholder during loading
   ErrorState.tsx       # Error message with retry button
-  EmptyState.tsx       # Empty/no-data state display
+  ErrorBoundary.tsx    # Catches unexpected render errors
 
 services/
-  fuelApi.ts           # API fetch, validation, normalization
+  fuelApi.ts           # API fetch, validation, normalization, caching
 
 hooks/
-  useFuelPrices.ts     # Hook for latest prices
-  useFuelHistory.ts    # Hook for historical data
+  useFuelPrices.ts     # Hook for latest prices + per-fuel history
+  useFuelHistory.ts    # Hook for historical data (cancellable, cached)
+  useOffline.ts        # Network connectivity
+  useAdMobInit.ts      # AdMob initialisation
 
 utils/
-  priceCalculations.ts # Change, percentage, stats calculations
-  dateUtils.ts         # Date formatting, timezone handling
-  formatters.ts        # Currency, number formatting
+  dateUtils.ts         # Date formatting, Pakistan timezone handling
+  formatters.ts        # Currency, unit formatting
 
 constants/
-  colors.ts            # Color palette constants
-  config.ts            # App config, ad unit IDs, API URLs
+  theme.ts             # Colors, spacing, typography
+  config.ts            # App config, API URLs, cache keys
+  strings.ts           # User-facing copy
 
 types/
   fuel.ts              # TypeScript types for all data models
@@ -55,9 +59,9 @@ assets/                # Images, fonts if needed
 ## Data Flow
 
 ```
-API (oilprices.pk)
+API (api2.autoones.com)
     ↓
-services/fuelApi.ts (fetch, validate, normalize)
+services/fuelApi.ts (fetch, validate, normalize, cache)
     ↓
 hooks/useFuelPrices.ts / useFuelHistory.ts (state management)
     ↓
@@ -74,14 +78,14 @@ API responses are normalized into our own types. UI never couples directly to AP
 
 ```typescript
 type FuelProduct = {
-  id: 'petrol' | 'diesel' | 'kerosene' | 'lpg';
+  id: 'petrol' | 'diesel';
   name: string;
   shortName: string;
   price: number;
   previousPrice?: number;
   change?: number;
   changePercent?: number;
-  effectiveDate: string;
+  effectiveDate: string; // YYYY-MM-DD
   unit: 'litre' | 'kg';
 };
 ```
@@ -98,9 +102,10 @@ Cache keys:
 - `fuel_latest`
 - `fuel_history_petrol`
 - `fuel_history_diesel`
-- `fuel_history_kerosene`
-- `fuel_history_lpg`
 - `fuel_last_sync`
+
+History is cached per fuel and always keeps the largest window fetched.
+`getCachedHistory(fuel, limit)` returns the newest `limit` rows.
 
 ### Error Handling
 

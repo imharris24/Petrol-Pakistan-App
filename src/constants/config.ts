@@ -13,6 +13,13 @@ export const CACHE_KEYS = {
 
 export const REQUEST_TIMEOUT = 10000;
 
+/**
+ * How far back to look when finding the previous price revision.
+ * OGRA prices are step functions and can stay flat for weeks, so this must be
+ * much larger than the 7/30-day windows used for charts.
+ */
+export const REVISION_LOOKBACK_LIMIT = 180;
+
 export const FUEL_META: Record<
   string,
   { id: string; name: string; shortName: string; unit: 'litre' | 'kg'; color: string }
@@ -20,5 +27,3 @@ export const FUEL_META: Record<
   petrol: { id: 'petrol', name: 'Petrol', shortName: 'PETROL', unit: 'litre', color: '#F59E0B' },
   diesel: { id: 'diesel', name: 'Diesel', shortName: 'DIESEL', unit: 'litre', color: '#2563EB' },
 } as const;
-
-export const FUEL_SLUGS = ['petrol', 'diesel'] as const;

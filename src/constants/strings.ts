@@ -87,6 +87,7 @@ export const APP_STRINGS = {
     offlineTitle: 'No Internet Connection',
     offlineMessage: 'Please check your connection and try again.',
     historyLoad: 'Could not load price history',
+    cachedHistory: 'Showing cached history.',
   },
 
   // Buttons
@@ -117,7 +118,7 @@ export const APP_STRINGS = {
 
   // History
   history: {
-    records: 'RECORDS',
+    revisions: 'REVISIONS',
     priceHistory: 'PRICE HISTORY',
   },
 
